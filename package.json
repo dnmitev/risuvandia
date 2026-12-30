@@ -1,0 +1,13 @@
+{
+  "name": "risuvandia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsc --noEmit && node --test",
+    "start": "npm run build && python3 -m http.server 8080 --directory dist"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
