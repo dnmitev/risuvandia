@@ -363,6 +363,13 @@ h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 }
 
 /* ---------- Phones ---------- */
+/* lying down: narrower undo/redo leave room for every thickness, narrower crayons for every colour */
+@media (orientation: landscape) and (max-width: 940px) {
+  .history { gap: 6px; }
+  .history button { width: 84px; flex-direction: column !important; gap: 0; font-size: 14px; }
+  .history .icon { font-size: 28px; }
+  .colors { grid-auto-columns: minmax(44px, 72px); gap: 2px; }
+}
 @media (max-width: 480px), (orientation: landscape) and (max-width: 800px) {
   :root { --gap: 6px; }
   .history { gap: 6px; }
@@ -378,6 +385,7 @@ h2 { margin: 0; font-size: 26px; line-height: 1.2; }
   #selection-bar [data-action="done"] { margin-left: 2px; }
   .sizes { gap: 4px; }
 }
+@media (max-width: 660px) and (orientation: landscape) { .sizes { padding: 2px 0 0; } .sizes button { width: 48px; } }
 @media (max-width: 480px) and (orientation: portrait) {
   .sizes { grid-template-columns: 50px 50px; }
   .sizes button { width: 50px; }
