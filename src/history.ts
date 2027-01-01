@@ -25,6 +25,14 @@ export class History {
     }
   }
 
+  /** Call when the page itself moved under the patches. */
+  shift(dx: number, dy: number) {
+    for (const patch of [...this.#undo, ...this.#redo]) {
+      patch.x += dx;
+      patch.y += dy;
+    }
+  }
+
   undo() { return this.#move(this.#undo, this.#redo); }
   redo() { return this.#move(this.#redo, this.#undo); }
 

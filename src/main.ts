@@ -1,5 +1,6 @@
 import { fill, type Rect } from './fill.ts';
 import { History, type Patch } from './history.ts';
+import { freshSize, PAGE_SIDE, reframe } from './reframe.ts';
 import { list, put, remove, type Drawing } from './storage.ts';
 
 interface Point { x: number; y: number }
@@ -13,7 +14,6 @@ interface Floating extends Rect {
   dirty: Rect;
 }
 
-const PAGE_SIDE = 1400;
 const MARGIN = 12; // keeps the paper's shadow and the resize handle inside the stage
 const TAP = 24; // drags shorter than this count as a tap
 const MIN_SELECTION = 48;
@@ -54,6 +54,8 @@ let gesture: Gesture | null = null;
 let pointer = -1;
 let floating: Floating | null = null;
 let busy = false; // the page is being swapped for another one
+let used: Rect | null = null; // every place drawn on, undone steps too: the page never shrinks past it
+let anchor: Rect = { x: 0, y: 0, w: 1, h: 1 }; // the page as it was when last drawn on
 let view = { left: 0, top: 0, scale: 1 };
 
 // ---------- Rectangles ----------
@@ -131,6 +133,8 @@ function commit(rect: Rect) {
     // An undo step that visibly does nothing would only confuse.
     if (now.some((value, i) => value !== old[i])) {
       history.push({ image: before, x, y });
+      used = union(area, used);
+      anchor = page();
       changed();
     }
   }
@@ -159,8 +163,45 @@ function setPage(width: number, height: number) {
   canvas.width = committedCanvas.width = width;
   canvas.height = committedCanvas.height = height;
   history = steps();
+  used = null;
+  anchor = page();
   updateButtons();
   layout();
+}
+
+/** After the device is turned, gives the paper the new shape of the stage around the same drawing. */
+function fitPage() {
+  const width = stage.clientWidth - 2 * MARGIN, height = stage.clientHeight - 2 * MARGIN;
+  if (width < 50 || height < 50) return;
+  const ratio = (canvas.width / canvas.height) / (width / height);
+  if (ratio > 0.95 && ratio < 1.05) return; // an address bar sliding away is not worth it
+  finish();
+  const { x, y, w, h } = reframe(anchor, floating ? union(floating, used) : used, width, height);
+  if (w === canvas.width && h === canvas.height) return;
+  const copy = document.createElement('canvas');
+  copy.width = w;
+  copy.height = h;
+  copy.getContext('2d', { willReadFrequently: true })!.drawImage(committedCanvas, -x, -y);
+  canvas.width = committedCanvas.width = w;
+  canvas.height = committedCanvas.height = h;
+  committed.drawImage(copy, 0, 0);
+  context.drawImage(copy, 0, 0);
+  const moved = (rect: Rect): Rect => ({ ...rect, x: rect.x - x, y: rect.y - y });
+  history.shift(-x, -y);
+  used = used && moved(used);
+  anchor = moved(anchor);
+  if (floating) {
+    floating.x -= x;
+    floating.y -= y;
+    floating.hole &&= moved(floating.hole);
+    floating.dirty = page();
+  }
+}
+
+function resized() {
+  fitPage();
+  layout();
+  if (floating) drawFloating();
 }
 
 function layout() {
@@ -539,9 +580,8 @@ function save(): Promise<boolean> {
 function blankPage() {
   drawing = crypto.randomUUID();
   unsaved = false;
-  const width = Math.max(1, stage.clientWidth - 2 * MARGIN), height = Math.max(1, stage.clientHeight - 2 * MARGIN);
-  const scale = PAGE_SIDE / Math.max(width, height);
-  setPage(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+  const { w, h } = freshSize(Math.max(1, stage.clientWidth - 2 * MARGIN), Math.max(1, stage.clientHeight - 2 * MARGIN));
+  setPage(w, h);
 }
 
 /** Runs `action` once the current drawing is safely stored; nothing can be drawn meanwhile. */
@@ -575,6 +615,8 @@ function show(id: string, image: ImageBitmap) {
   context.drawImage(image, 0, 0);
   committed.drawImage(image, 0, 0);
   image.close();
+  used = inkBounds(page());
+  resized();
 }
 
 const open = (item: Drawing) => afterSaving(async (saved) => {
@@ -801,7 +843,7 @@ chooseColor(firstColor!.dataset.color!, firstColor!);
 chooseSize($('[data-size="14"]'));
 chooseTool('brush');
 blankPage();
-new ResizeObserver(layout).observe(stage);
+new ResizeObserver(resized).observe(stage);
 
 reopenLatest().catch(console.error);
 navigator.storage?.persist?.().catch(() => {});
