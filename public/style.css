@@ -364,13 +364,13 @@ h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 
 /* ---------- Phones ---------- */
 /* lying down: narrower undo/redo leave room for every thickness, narrower crayons for every colour */
-@media (orientation: landscape) and (max-width: 940px) {
+@media (orientation: landscape) and (max-width: 940px), (orientation: landscape) and (max-height: 480px) {
   .history { gap: 6px; }
   .history button { width: 84px; flex-direction: column !important; gap: 0; font-size: 14px; }
   .history .icon { font-size: 28px; }
   .colors { grid-auto-columns: minmax(44px, 72px); gap: 2px; }
 }
-@media (max-width: 480px), (orientation: landscape) and (max-width: 800px) {
+@media (max-width: 480px), (orientation: landscape) and (max-width: 860px) {
   :root { --gap: 6px; }
   .history { gap: 6px; }
   .history button { width: 84px; flex-direction: column !important; gap: 0; font-size: 14px; }
@@ -389,6 +389,31 @@ h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 @media (max-width: 480px) and (orientation: portrait) {
   .sizes { grid-template-columns: 50px 50px; }
   .sizes button { width: 50px; }
+}
+
+/* big paper: only undo, redo and the way back stay next to it */
+[data-action="big"] { display: none; }
+[data-action="big"][aria-pressed="false"] .shrink, [data-action="big"][aria-pressed="true"] .grow { display: none; }
+@media (max-width: 480px) and (orientation: portrait), (max-height: 480px) and (orientation: landscape) {
+  [data-action="big"] { display: flex; }
+  .big :is(.tools, .colors, .sizes), .big .files > :not([data-action="big"]) { display: none; }
+  .big .files .label { display: none; }
+  .big .files { overflow: visible; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  body.big { grid-template: "history files" 60px "stage stage" minmax(0, 1fr) / auto minmax(0, 1fr); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body.big { grid-template: "history stage" auto "files stage" minmax(0, 1fr) / 84px minmax(0, 1fr); }
+  .big .history { flex-direction: column; gap: 12px; }
+  .big .files { align-items: flex-end; justify-content: center; padding-bottom: 5px; }
+}
+/* no room on these: installing stays in the browser's menu, and for phones lying down */
+@media (max-width: 480px) and (orientation: portrait), (max-width: 740px) and (orientation: landscape) { [data-action="install"] { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) { [data-action="install"] { min-width: 48px; } [data-action="install"] .label { display: none; } }
+@media (max-width: 411px) and (orientation: portrait) {
+  body:not(.big) .history button { width: 64px; font-size: 12px; }
+  .files { gap: 4px; }
 }
 
 /* ---------- Motion ---------- */

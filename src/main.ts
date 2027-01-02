@@ -769,9 +769,24 @@ addEventListener('beforeinstallprompt', (event) => {
 });
 addEventListener('appinstalled', () => { installButton.hidden = true; });
 
+/** Phones only: hides the panels, and the browser's own bars where it allows that. */
+function bigPaper(on: boolean) {
+  document.body.classList.toggle('big', on);
+  press($('[data-action=big]'), on);
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) bigPaper(false); // the phone's Back button brings the panels back
+});
+
 const actions: Record<string, () => unknown> = {
   undo, redo, download, duplicate, flip,
   new: newPage,
+  big() {
+    const on = !document.body.classList.contains('big');
+    bigPaper(on);
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  },
   gallery: openGallery,
   'close-gallery': () => gallery.close(),
   delete: deleteSelection,
